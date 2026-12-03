@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FJN Christmas</title>
+<meta name="theme-color" content="#0f3b2b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;1,9..144,800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, cozy, big and obvious — made for grandparents on phones
+   IDEA: a stack of gift tags hanging under the family tree
+   PICTURE: cream gift-tag cards with a gold punch hole and red ribbon knot
+   COLOUR and TYPE: pine green ground, holly red action, gold trim; Fraunces + Nunito
+   LAYOUT: one calm column, huge tap targets, back button always at the top */
+:root{
+  --pine:#0f3b2b;--pine2:#164d37;--pine3:#1d6045;
+  --red:#b8232f;--red2:#d23a45;--gold:#d9ab3f;--gold2:#f0cd73;
+  --cream:#fdf8ee;--cream2:#f4ead3;--ink:#1d2a22;--muted:#5d6b61;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{
+  background:radial-gradient(1200px 600px at 50% -10%,var(--pine3),transparent 70%),var(--pine);
+  color:var(--cream);font:17px/1.5 Nunito,system-ui,sans-serif;min-height:100vh;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px 80px;position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 8px;flex-wrap:wrap}
+.logo{font:italic 800 30px/1 Fraunces,Georgia,serif;color:var(--gold2);text-decoration:none;letter-spacing:-.5px}
+.logo span{color:var(--cream);font-style:normal;font-weight:700}
+.me{display:flex;align-items:center;gap:8px;font-weight:700}
+.linkbtn{background:none;border:0;color:var(--gold2);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:10px 4px;min-height:44px}
+.garland{height:14px;margin:6px 0 18px;background:
+  radial-gradient(circle at 10px 4px,var(--red2) 4px,transparent 5px) 0 0/40px 14px,
+  radial-gradient(circle at 30px 9px,var(--gold) 4px,transparent 5px) 0 0/40px 14px,
+  linear-gradient(transparent 5px,#0b2c20 5px,#0b2c20 7px,transparent 7px)}
+h1{font:700 clamp(30px,7vw,44px)/1.08 Fraunces,Georgia,serif;margin:8px 0 6px;text-wrap:balance}
+h2{font:700 24px/1.15 Fraunces,Georgia,serif;margin:30px 0 12px;color:var(--gold2)}
+.sub{color:#cfe0d4;margin:0 0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 22px;border-radius:14px;border:0;
+  font:800 18px/1.1 Nunito,sans-serif;cursor:pointer;text-decoration:none;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible,.linkbtn:focus-visible,.tile:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.red{background:var(--red);color:#fff;box-shadow:0 4px 0 #7c141d}
+.gold{background:var(--gold);color:#2b1d00;box-shadow:0 4px 0 #9b7520}
+.ghost{background:transparent;color:var(--ink);border:2px solid #cdbf9f}
+.wide{width:100%}
+.back{color:var(--cream);text-decoration:none;font-weight:800;display:inline-flex;align-items:center;min-height:44px;gap:6px}
+/* name picker + people tiles */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 10px;border-radius:18px;background:var(--pine2);
+  border:2px solid #2a6b4f;color:var(--cream);font:800 19px/1.2 Nunito,sans-serif;cursor:pointer;text-decoration:none;text-align:center}
+.tile:hover{border-color:var(--gold)}
+.tile small{font-weight:600;font-size:14px;color:#b9d1c1}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:700 26px/1 Fraunces,serif;color:#fff;border:3px solid var(--gold);flex:none}
+.av.sm{width:34px;height:34px;font-size:16px;border-width:2px}
+.mine{display:flex;align-items:center;gap:16px;padding:20px;border-radius:20px;background:var(--red);color:#fff;text-decoration:none;box-shadow:0 5px 0 #7c141d}
+.mine b{font:700 24px/1.15 Fraunces,serif;display:block}
+.mine .arrow{margin-left:auto;font-size:28px}
+/* gift tags */
+.tags{display:flex;flex-direction:column;gap:16px}
+.tag{position:relative;background:var(--cream);color:var(--ink);border-radius:8px 22px 22px 8px;padding:18px 18px 18px 46px;
+  box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.tag::before{content:"";position:absolute;left:16px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--pine);box-shadow:0 0 0 3px var(--gold)}
+.tag::after{content:"";position:absolute;left:22px;top:0;width:2px;height:22px;background:var(--gold)}
+.tag.taken{background:var(--cream2);opacity:.82}
+.tag.yours{background:var(--cream);opacity:1;box-shadow:0 0 0 3px var(--gold),0 6px 0 rgba(0,0,0,.18)}
+.tag h3{margin:0 0 4px;font:800 20px/1.25 Nunito,sans-serif;overflow-wrap:anywhere}
+.tag p{margin:0 0 10px;color:var(--muted);overflow-wrap:anywhere;white-space:pre-wrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.row .btn{min-height:48px;font-size:16px;padding:10px 16px}
+.shop{background:var(--pine2);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font-weight:800;font-size:15px}
+.pill.t{background:#e3d6b8;color:#5b4a22}
+.pill.y{background:var(--gold);color:#2b1d00}
+.small{font-size:14px;color:var(--muted)}
+.hush{background:var(--pine2);border:2px dashed var(--gold);border-radius:16px;padding:14px 16px;margin:0 0 18px;font-weight:700}
+.empty{background:var(--pine2);border-radius:18px;padding:28px 20px;text-align:center;color:#cfe0d4}
+.empty b{display:block;font:700 22px/1.2 Fraunces,serif;color:var(--cream);margin-bottom:6px}
+.santa{margin-top:22px;background:linear-gradient(160deg,#c42a36,#8f1822);border:3px dashed var(--gold);border-radius:20px;padding:18px 18px 16px;color:#fff;font-weight:700}
+.santa .st{display:block;font:700 24px/1.15 Fraunces,serif;color:var(--gold2);margin-bottom:6px}
+.santa .big{font:800 clamp(34px,9vw,46px)/1.05 Fraunces,serif;margin:4px 0 14px;color:#fff}
+.santa .help{margin:14px 0 0;font-weight:600}
+.santa .help a,.santa .linkbtn{color:var(--gold2)}
+.getting{display:flex;align-items:center;gap:12px;background:var(--pine2);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.getting div{flex:1}
+.getting a{color:var(--gold2);font-weight:800}
+.notice{background:var(--gold);color:#2b1d00;font-weight:700;font-size:14px;text-align:center;padding:8px 12px;border-radius:0 0 12px 12px;max-width:720px;margin:0 auto}
+/* sheet */
+.veil{position:fixed;inset:0;background:rgba(5,20,14,.7);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.veil.open{display:flex}
+.sheet{background:var(--cream);color:var(--ink);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media(min-width:600px){.veil{align-items:center}.sheet{border-radius:24px}}
+.sheet h2{color:var(--red);margin-top:0}
+label{display:block;font-weight:800;margin:14px 0 6px}
+label span{font-weight:600;color:var(--muted)}
+input,textarea{width:100%;font:16px/1.4 Nunito,sans-serif;padding:14px;border-radius:12px;border:2px solid #cdbf9f;background:#fff;color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.err{color:var(--red);font-weight:800;margin:8px 0 0;min-height:1em}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:var(--gold2);color:#2b1d00;
+  font-weight:800;padding:14px 22px;border-radius:999px;z-index:30;transition:.25s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.loading{text-align:center;padding:60px 10px;font-weight:800;font-size:20px}
+/* snow */
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-12px;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.55;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<div id="notice"></div>
+<div class="wrap">
+  <header>
+    <a class="logo" href="#home">FJN <span>Christmas</span></a>
+    <div class="me" id="meBox"></div>
+  </header>
+  <div class="garland" aria-hidden="true"></div>
+  <main id="app"><div class="loading">Unwrapping the lists… 🎄</div></main>
+</div>
+<div class="veil" id="veil"><form class="sheet" id="sheet" novalidate></form></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+{
+/* ======== EDIT THESE ======== */
+const PEOPLE = ["Talaya","Kalina","Inayah","Zarinah","Pierre","Jessie","CJ","Isabella"];
+// Anyone in the family can add gift ideas to these lists (handy for little ones).
+const HELPER_LISTS = ["Inayah","Isabella"];
+// Secret Santa: only the organizer sees the "Draw names" button.
+const ORGANIZER = "Talaya";
+// Not in the Secret Santa draw (they still have their own wishlists).
+const SANTA_SKIP = ["Inayah","Isabella"];
+// Little ones who can't shop yet: whoever they draw, this grown-up shops for. e.g. { Inayah: "Kalina" }
+const SHOPS_FOR = {};
+// Pairs who should never draw each other (either direction). e.g. [["Kalina","Inayah"]]
+const NO_MATCH = [];
+// Paste your Firebase web config here. Leave apiKey blank to try the site in preview mode.
+const firebaseConfig = {
+  apiKey: "AIzaSyBgIcDlOrXxH89xQrY0FkUQM1UyCVCNyy0",
+  authDomain: "fjn-christmas.firebaseapp.com",
+  projectId: "fjn-christmas",
+  storageBucket: "fjn-christmas.firebasestorage.app",
+  messagingSenderId: "565710021347",
+  appId: "1:565710021347:web:5461bff0b05408453c5bd6"
+};
+/* ============================ */
+
+const COLORS = ["#b8232f","#2f7d57","#b8862a","#8e2a4f","#2b6c8a","#a2462a","#4f7d2f","#6b3f8e"];
+const $ = id => document.getElementById(id);
+const app = $("app");
+let gifts = [], ready = false, store = null, pendingDelete = null;
+let draw = null, drawLoaded = false, pendingDraw = false, revealed = false;
+
+const ls = {
+  get(k){ try{ return localStorage.getItem(k) }catch{ return null } },
+  set(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v) }catch{} }
+};
+let me = PEOPLE.includes(ls.get("fjn-me")) ? ls.get("fjn-me") : null;
+
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(props || {})){
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)){
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const poss = n => n + "’s";
+const avatar = (n, sm) => h("span", {class:"av"+(sm?" sm":""), style:`background:${COLORS[PEOPLE.indexOf(n)%COLORS.length]}`}, n[0]);
+
+function cleanLink(s){
+  s = (s || "").trim();
+  if (!s) return "";
+  const m = s.match(/https?:\/\/[^\s<>"']+/i);
+  if (m) s = m[0];
+  else if (/\s/.test(s)) return "";
+  else if (!/^[a-z]+:/i.test(s)) s = "https://" + s;
+  s = s.replace(/^http:\/\//i, "https://");
+  try { const u = new URL(s); return u.protocol === "https:" && u.hostname.includes(".") ? u.href : ""; } catch { return ""; }
+}
+const site = url => { try { return new URL(url).hostname.replace(/^www\./,""); } catch { return "store"; } };
+
+let toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+async function safe(fn, okMsg){
+  try { const r = await fn(); if (okMsg) toast(okMsg); return r; }
+  catch(e){ console.error(e); toast("Couldn’t save — check your internet and try again"); return undefined; }
+}
+
+/* ---------- storage ---------- */
+async function firebaseStore(){
+  const V = "10.12.2";
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const fs = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const db = fs.getFirestore(initializeApp(firebaseConfig));
+  const col = fs.collection(db, "gifts");
+  const ref = id => fs.doc(db, "gifts", id);
+  const drawRef = fs.doc(db, "draw", "names");
+  return {
+    start(cb, onErr){ fs.onSnapshot(col, s => cb(s.docs.map(d => ({id:d.id, ...d.data()}))), onErr); },
+    startDraw(cb){ fs.onSnapshot(drawRef, s => cb(s.exists() ? s.data() : null), e => { console.error(e); cb(null); }); },
+    setDraw(d){ return fs.setDoc(drawRef, d); },
+    add(g){ return fs.addDoc(col, {...g, claimedBy:null, createdAt:Date.now()}); },
+    update(id, f){ return fs.updateDoc(ref(id), f); },
+    remove(id){ return fs.deleteDoc(ref(id)); },
+    claim(id, who){ return fs.runTransaction(db, async t => {
+      const s = await t.get(ref(id));
+      if (!s.exists() || s.data().claimedBy) return false;
+      t.update(ref(id), {claimedBy:who}); return true; }); },
+    unclaim(id, who){ return fs.runTransaction(db, async t => {
+      const s = await t.get(ref(id));
+      if (!s.exists() || s.data().claimedBy !== who) return false;
+      t.update(ref(id), {claimedBy:null}); return true; }); }
+  };
+}
+function previewStore(){
+  let data;
+  try { data = JSON.parse(ls.get("fjn-preview") || "null"); } catch { data = null; }
+  if (!Array.isArray(data)) data = [
+    {id:"a",person:"Kalina",name:"Cozy sherpa robe",link:"https://www.target.com",notes:"Size M, any neutral color",claimedBy:"Pierre",addedBy:"Kalina",createdAt:1},
+    {id:"b",person:"Kalina",name:"Hydro Flask 32 oz",link:"",notes:"The green one!",claimedBy:null,addedBy:"Kalina",createdAt:2},
+    {id:"c",person:"Inayah",name:"Wooden stacking rainbow",link:"https://www.amazon.com",notes:"",claimedBy:null,addedBy:"Kalina",createdAt:3},
+    {id:"d",person:"Pierre",name:"Grill tool set",link:"",notes:"Long handles please",claimedBy:null,addedBy:"Pierre",createdAt:4}
+  ];
+  let cb = () => {};
+  const save = () => { ls.set("fjn-preview", JSON.stringify(data)); cb(data.map(x => ({...x}))); };
+  let dcb = () => {};
+  return {
+    start(f){ cb = f; save(); },
+    startDraw(f){ dcb = f; let d = null; try { d = JSON.parse(ls.get("fjn-preview-draw") || "null"); } catch {} f(d); },
+    async setDraw(d){ ls.set("fjn-preview-draw", JSON.stringify(d)); dcb(d); },
+    async add(g){ data.push({...g, id:Math.random().toString(36).slice(2), claimedBy:null, createdAt:Date.now()}); save(); },
+    async update(id, f){ Object.assign(data.find(x => x.id === id) || {}, f); save(); },
+    async remove(id){ data = data.filter(x => x.id !== id); save(); },
+    async claim(id, who){ const g = data.find(x => x.id === id); if (!g || g.claimedBy) return false; g.claimedBy = who; save(); return true; },
+    async unclaim(id, who){ const g = data.find(x => x.id === id); if (!g || g.claimedBy !== who) return false; g.claimedBy = null; save(); return true; }
+  };
+}
+
+/* ---------- views ---------- */
+function setView(...nodes){ app.replaceChildren(...nodes.flat(2).filter(n => n != null && n !== false)); }
+function go(hash){ if (location.hash === "#"+hash) render(); else location.hash = hash; }
+
+function renderHeader(){
+  const box = $("meBox");
+  box.replaceChildren();
+  if (me) box.append(avatar(me, true), h("span", null, "Hi, ", me, "!"),
+    h("button", {class:"linkbtn", type:"button", onclick:() => go("who")}, "Not you?"));
+}
+
+function renderWho(){
+  setView(
+    h("h1", null, "Who’s here? 🎅"),
+    h("p", {class:"sub"}, "Tap your name. This phone will remember you."),
+    h("div", {class:"grid"}, PEOPLE.map(n =>
+      h("button", {class:"tile", type:"button", onclick:() => { me = n; revealed = false; ls.set("fjn-me", n); renderHeader(); go("home"); }}, avatar(n), n)))
+  );
+}
+
+/* ---------- secret santa ---------- */
+function drawNames(){
+  const bad = (g, r) => g === r || NO_MATCH.some(([a,b]) => (a === g && b === r) || (a === r && b === g));
+  const P = PEOPLE.filter(n => !SANTA_SKIP.includes(n));
+  for (let t = 0; t < 5000; t++){
+    const rs = [...P];
+    for (let i = rs.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [rs[i], rs[j]] = [rs[j], rs[i]]; }
+    if (P.every((g, i) => !bad(g, rs[i]))) return Object.fromEntries(P.map((g, i) => [g, rs[i]]));
+  }
+  return null;
+}
+async function doDraw(){
+  if (!pendingDraw){ pendingDraw = true; render(); setTimeout(() => { if (pendingDraw){ pendingDraw = false; render(); } }, 4000); return; }
+  pendingDraw = false;
+  const pairs = drawNames();
+  if (!pairs) return toast("Couldn’t draw — too many no-match rules");
+  revealed = false;
+  await safe(() => store.setDraw({pairs, drawnAt:Date.now()}), "Names drawn! 🎉");
+}
+const helpingWith = () => Object.entries(SHOPS_FOR).filter(([kid, adult]) => adult === me && draw?.pairs?.[kid]).map(([kid]) => [kid, draw.pairs[kid]]);
+
+function santaCard(){
+  if (!drawLoaded || (SANTA_SKIP.includes(me) && me !== ORGANIZER)) return null;
+  const title = h("b", {class:"st"}, "🎅 Secret Santa");
+  if (!draw?.pairs){
+    if (me !== ORGANIZER) return h("div", {class:"santa"}, title, "Names haven’t been drawn yet. Check back soon!");
+    return h("div", {class:"santa"}, title, "When everyone’s ready, draw names. Each person only sees who they got — not even you can see the rest.",
+      h("button", {class:"btn gold wide", type:"button", style:"margin-top:14px", onclick:doDraw}, pendingDraw ? "Tap again to draw!" : "🎲 Draw names"));
+  }
+  const mine = draw.pairs[me];
+  const body = !revealed
+    ? h("button", {class:"btn gold wide", type:"button", style:"margin-top:12px", onclick:() => { revealed = true; render(); }}, "🎁 Tap to see who you got")
+    : [
+        mine ? [h("div", null, "You’re the Secret Santa for"), h("div", {class:"big"}, mine, "!"),
+          h("a", {class:"btn gold wide", href:"#list-"+mine}, "See ", poss(mine), " wishlist ›")] : h("div", null, "You’re not in this year’s draw."),
+        helpingWith().map(([kid, pick]) => h("p", {class:"help"}, kid, " drew ", h("b", null, pick), " — you’re shopping for that one too! ",
+          h("a", {href:"#list-"+pick}, "See list ›")))
+      ];
+  return h("div", {class:"santa"}, title, body,
+    me === ORGANIZER ? h("button", {class:"linkbtn", type:"button", style:"display:block;margin-top:8px", onclick:doDraw},
+      pendingDraw ? "Tap again — everyone gets a NEW person" : "Redraw names") : null);
+}
+
+function listFor(n){ return gifts.filter(g => g.person === n).sort((a,b) => (a.createdAt||0) - (b.createdAt||0)); }
+
+function renderHome(){
+  const mine = listFor(me);
+  const getting = gifts.filter(g => g.claimedBy === me && g.person !== me);
+  const others = PEOPLE.filter(n => n !== me);
+  setView(
+    h("h1", null, "Merry Christmas, ", me, "! ✨"),
+    h("p", {class:"sub"}, "Add what you’re wishing for, then peek at everyone else’s list."),
+    h("a", {class:"mine", href:"#list-"+me}, avatar(me),
+      h("div", null, h("b", null, "My wishlist"), mine.length ? `${mine.length} gift${mine.length>1?"s":""} on it` : "Nothing yet — tap to add!"),
+      h("span", {class:"arrow", "aria-hidden":"true"}, "›")),
+    santaCard(),
+    getting.length ? [
+      h("h2", null, "🎁 Gifts you’re getting"),
+      getting.map(g => h("div", {class:"getting"}, avatar(g.person, true),
+        h("div", null, h("b", null, g.name), h("div", {class:"small", style:"color:#b9d1c1"}, "for ", g.person)),
+        g.link ? h("a", {href:g.link, target:"_blank", rel:"noopener"}, "Shop ↗") : null))
+    ] : null,
+    h("h2", null, "Everyone’s lists"),
+    h("div", {class:"grid"}, others.map(n => {
+      const l = listFor(n), open = l.filter(g => !g.claimedBy).length;
+      return h("a", {class:"tile", href:"#list-"+n}, avatar(n), n,
+        h("small", null, l.length ? `${l.length} wish${l.length>1?"es":""} · ${open} still open` : "No wishes yet"));
+    }))
+  );
+}
+
+function renderPerson(n){
+  if (!PEOPLE.includes(n)) return go("home");
+  const own = n === me, helper = !own && HELPER_LISTS.includes(n);
+  const items = listFor(n);
+  if (!own) items.sort((a,b) => (!!a.claimedBy) - (!!b.claimedBy));
+  const canAdd = own || helper;
+  const addBtn = canAdd ? h("button", {class:"btn red wide", type:"button", onclick:() => openSheet(n)},
+    own ? "+ Add a gift I want" : `+ Add a gift idea for ${n}`) : null;
+
+  setView(
+    h("a", {class:"back", href:"#home"}, "‹ All lists"),
+    h("h1", null, own ? "My wishlist 🎄" : poss(n) + " wishlist"),
+    !own && draw?.pairs?.[me] === n ? h("div", {class:"hush"}, "🎅 This is your Secret Santa person! Keep it quiet.") : null,
+    !own ? helpingWith().filter(([, pick]) => pick === n).map(([kid]) => h("div", {class:"hush"}, "🎅 ", kid, " drew ", n, " — you’re shopping for this one.")) : null,
+    own ? h("div", {class:"hush"}, "🤫 No peeking! When someone grabs a gift from your list, it stays a secret from you.")
+        : h("p", {class:"sub"}, helper ? `Anyone can add ideas for ${n}. Tap “I’ll get this” to claim one — ${n} won’t see who.`
+                                       : `Tap “I’ll get this” to claim a gift. ${n} won’t see it, but everyone else will know it’s taken.`),
+    addBtn,
+    h("div", {style:"height:18px"}),
+    items.length ? h("div", {class:"tags"}, items.map(g => tagCard(g, own)))
+      : h("div", {class:"empty"}, h("b", null, own ? "Your list is empty!" : `${n} hasn’t added anything yet`),
+          own ? "Tap the red button to add your first gift." : "Check back soon 🎁")
+  );
+}
+
+function tagCard(g, own){
+  const taken = !own && g.claimedBy, yours = !own && g.claimedBy === me;
+  const canEdit = own || (g.addedBy === me && HELPER_LISTS.includes(g.person));
+  const row = h("div", {class:"row"});
+  if (g.link) row.append(h("a", {class:"btn shop", href:g.link, target:"_blank", rel:"noopener"}, "See it on ", site(g.link), " ↗"));
+  if (!own){
+    if (yours){
+      row.append(h("span", {class:"pill y"}, "★ You’re getting this"),
+        h("button", {class:"linkbtn", type:"button", style:"color:var(--red)", onclick:async () => {
+          const ok = await safe(() => store.unclaim(g.id, me)); if (ok) toast("Okay, it’s back on the list");
+        }}, "Undo"));
+    } else if (taken){
+      row.append(h("span", {class:"pill t"}, "✓ Already taken"));
+    } else {
+      row.append(h("button", {class:"btn gold", type:"button", onclick:async () => {
+        const ok = await safe(() => store.claim(g.id, me));
+        if (ok === true) toast("It’s yours! Shh 🤫"); else if (ok === false) toast("Oops! Someone just grabbed that one");
+      }}, "🎁 I’ll get this"));
+    }
+  }
+  if (canEdit){
+    const del = pendingDelete === g.id;
+    row.append(
+      h("button", {class:"linkbtn", type:"button", style:"color:var(--pine3)", onclick:() => openSheet(g.person, g)}, "Edit"),
+      h("button", {class:"linkbtn", type:"button", style:"color:var(--red)", onclick:async () => {
+        if (!del){ pendingDelete = g.id; render(); setTimeout(() => { if (pendingDelete === g.id){ pendingDelete = null; render(); } }, 4000); return; }
+        pendingDelete = null; await safe(() => store.remove(g.id), "Removed");
+      }}, del ? "Tap again to remove" : "Remove"));
+  }
+  return h("article", {class:"tag" + (taken ? " taken" : "") + (yours ? " yours" : "")},
+    h("h3", null, g.name),
+    g.notes ? h("p", null, g.notes) : null,
+    row.childNodes.length ? row : null);
+}
+
+/* ---------- add / edit sheet ---------- */
+function openSheet(person, gift){
+  const form = $("sheet");
+  const err = h("p", {class:"err", role:"alert"});
+  const name = h("input", {id:"f-name", maxlength:"140", autocomplete:"off", placeholder:"e.g. Fuzzy slippers"});
+  const link = h("input", {id:"f-link", inputmode:"url", autocomplete:"off", placeholder:"Paste a link from Amazon, Target…"});
+  const notes = h("textarea", {id:"f-notes", maxlength:"400", placeholder:"Size, color, anything helpful"});
+  if (gift){ name.value = gift.name; link.value = gift.link || ""; notes.value = gift.notes || ""; }
+  form.replaceChildren(
+    h("h2", null, gift ? "Edit gift" : person === me ? "Add a gift 🎁" : `Add a gift idea for ${person}`),
+    h("label", {for:"f-name"}, "What’s the gift?"), name,
+    h("label", {for:"f-link"}, "Link ", h("span", null, "(optional)")), link,
+    h("label", {for:"f-notes"}, "Notes ", h("span", null, "(optional)")), notes,
+    err,
+    h("div", {class:"row"},
+      h("button", {class:"btn red", type:"submit", style:"flex:1"}, gift ? "Save" : "Add to list"),
+      h("button", {class:"btn ghost", type:"button", onclick:closeSheet}, "Cancel"))
+  );
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const n = name.value.trim(), l = cleanLink(link.value);
+    if (!n){ err.textContent = "Please type what the gift is."; name.focus(); return; }
+    if (link.value.trim() && !l){ err.textContent = "That link doesn’t look right. Try copying it again, or leave it blank."; link.focus(); return; }
+    const data = {name:n, link:l, notes:notes.value.trim()};
+    closeSheet();
+    if (gift) await safe(() => store.update(gift.id, data), "Saved ✓");
+    else await safe(() => store.add({...data, person, addedBy:me}), "Added to the list 🎄");
+  };
+  $("veil").classList.add("open");
+  setTimeout(() => name.focus(), 50);
+}
+function closeSheet(){ $("veil").classList.remove("open"); }
+$("veil").addEventListener("click", e => { if (e.target.id === "veil") closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+/* ---------- router ---------- */
+function render(){
+  renderHeader();
+  if (!ready) return;
+  const v = location.hash.slice(1);
+  if (!me || v === "who") renderWho();
+  else if (v.startsWith("list-")) renderPerson(decodeURIComponent(v.slice(5)));
+  else renderHome();
+}
+addEventListener("hashchange", () => { closeSheet(); pendingDelete = null; render(); scrollTo(0,0); });
+
+/* ---------- snow ---------- */
+for (let i = 0; i < 28; i++){
+  const s = h("i");
+  s.style.left = Math.random()*100 + "%";
+  s.style.animationDuration = 8 + Math.random()*10 + "s";
+  s.style.animationDelay = -Math.random()*18 + "s";
+  const z = 3 + Math.random()*5; s.style.width = s.style.height = z + "px";
+  $("snow").append(s);
+}
+
+/* ---------- start ---------- */
+renderHeader();
+const failTimer = setTimeout(() => { if (!ready) app.replaceChildren(h("div", {class:"empty"},
+  h("b", null, "Can’t reach the gift list"), "Check your internet, then refresh the page.")); }, 10000);
+const onData = list => { clearTimeout(failTimer); gifts = list; ready = true; render(); };
+const onDraw = d => { draw = d; drawLoaded = true; render(); };
+const onErr = e => { console.error(e); clearTimeout(failTimer); app.replaceChildren(h("div", {class:"empty"},
+  h("b", null, "Can’t load the gift list"), "Refresh the page in a minute. If it keeps happening, tell Talaya!")); };
+
+if (firebaseConfig.apiKey){
+  firebaseStore().then(s => { store = s; s.start(onData, onErr); s.startDraw(onDraw); }).catch(onErr);
+} else {
+  $("notice").append(h("div", {class:"notice"}, "Preview mode — changes only save on this device until Firebase is connected."));
+  store = previewStore(); store.start(onData); store.startDraw(onDraw);
+}
+}
+</script>
+</body>
