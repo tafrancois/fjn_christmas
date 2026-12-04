@@ -127,6 +127,10 @@ h2{font:700 24px/1.15 Fraunces,Georgia,serif;margin:30px 0 12px;color:var(--gold
 .money{position:relative}
 .money span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--muted)}
 .money input{padding-left:30px}
+.tile.np{opacity:.7;border-style:dashed}
+.npnote{margin:22px 0;padding:28px 20px;border-radius:22px;border:3px dashed var(--gold);background:var(--pine2);text-align:center}
+.npbig{font:800 clamp(34px,10vw,52px)/1.05 Fraunces,Georgia,serif;color:var(--gold2);text-wrap:balance}
+.npnote p{margin:14px 0 0;font-size:18px;font-weight:700;color:#d8e8dd}
 .pf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pf img{width:72px;height:72px;object-fit:cover;border-radius:10px}
 .santa{margin-top:22px;background:linear-gradient(160deg,#c42a36,#8f1822);border:3px dashed var(--gold);border-radius:20px;padding:18px 18px 16px;color:#fff;font-weight:700}
@@ -194,6 +198,8 @@ const HELPER_LISTS = ["Inayah","Isabella"];
 const ORGANIZER = "Talaya";
 // Not in the Secret Santa draw (they still have their own wishlists).
 const SANTA_SKIP = ["Inayah","Isabella"];
+// Not participating at all this year: no wishlist, not in Secret Santa. They stay on the site with a note.
+const NOT_PARTICIPATING = ["Zarinah"];
 // Little ones who can't shop yet: whoever they draw, this grown-up shops for. e.g. { Inayah: "Kalina" }
 const SHOPS_FOR = {};
 // Pairs who should never draw each other (either direction). e.g. [["Kalina","Inayah"]]
@@ -489,7 +495,7 @@ function renderWho(){
 /* ---------- secret santa ---------- */
 function drawNames(){
   const bad = (g, r) => g === r || NO_MATCH.some(([a,b]) => (a === g && b === r) || (a === r && b === g));
-  const P = PEOPLE.filter(n => !SANTA_SKIP.includes(n));
+  const P = PEOPLE.filter(n => !SANTA_SKIP.includes(n) && !NOT_PARTICIPATING.includes(n));
   for (let t = 0; t < 5000; t++){
     const rs = [...P];
     for (let i = rs.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [rs[i], rs[j]] = [rs[j], rs[i]]; }
@@ -520,8 +526,29 @@ function peek(){
 }
 const helpingWith = () => Object.entries(SHOPS_FOR).filter(([kid, adult]) => adult === me && draw?.pairs?.[kid]).map(([kid]) => [kid, draw.pairs[kid]]);
 
+// If someone left the draw after names were drawn, close the gap without changing anyone else:
+// whoever drew them gets the person they drew. Same answer on every phone, so it's safe if two phones fix it at once.
+function fixedPairs(d){
+  if (!d?.pairs) return null;
+  const pairs = {...d.pairs};
+  let changed = false;
+  for (const z of [...NOT_PARTICIPATING, ...SANTA_SKIP]){
+    const giver = Object.keys(pairs).sort().find(k => pairs[k] === z);
+    if (!(z in pairs) && !giver) continue;
+    changed = true;
+    const next = pairs[z];
+    delete pairs[z];
+    if (!giver) continue;
+    if (next && next !== giver) { pairs[giver] = next; continue; }
+    const other = Object.keys(pairs).sort().find(k => k !== giver);
+    if (other){ pairs[giver] = pairs[other]; pairs[other] = giver; } else delete pairs[giver];
+  }
+  return changed ? pairs : null;
+}
+let fixingDraw = false;
+
 function santaCard(){
-  if (!drawLoaded || (SANTA_SKIP.includes(me) && me !== ORGANIZER)) return null;
+  if (!drawLoaded || NOT_PARTICIPATING.includes(me) || (SANTA_SKIP.includes(me) && me !== ORGANIZER)) return null;
   const title = h("b", {class:"st"}, "🎅 Secret Santa");
   if (!draw?.pairs){
     if (me !== ORGANIZER) return h("div", {class:"santa"}, title, "Names haven’t been drawn yet. Check back soon!");
@@ -551,6 +578,7 @@ function renderHome(){
     h("p", {class:"sub"}, "Tap anyone to see their wishlist."),
     h("div", {class:"grid"}, others.map(n => {
       const l = listFor(n), open = l.filter(g => !g.claimedBy).length;
+      if (NOT_PARTICIPATING.includes(n)) return h("a", {class:"tile np", href:"#list-"+n}, avatar(n), n, h("small", null, "Not participating"));
       return h("a", {class:"tile", href:"#list-"+n}, avatar(n), n,
         h("small", null, l.length ? `${l.length} wish${l.length>1?"es":""} · ${open} still open` : "No wishes yet"));
     }))
@@ -569,6 +597,10 @@ function myListNodes(){
   ];
 }
 
+const npNote = (n, own) => h("div", {class:"npnote"},
+  h("div", {class:"npbig"}, own ? "You’re not participating" : `${n} is not participating`),
+  h("p", null, own ? "No wishlist or Secret Santa for you this year. You can still look around!" : "No wishlist or Secret Santa this year. 💛"));
+
 function renderProfile(){
   const getting = gifts.filter(g => g.claimedBy === me && g.person !== me);
   const hasPic = okPhoto(profiles[me]);
@@ -582,7 +614,7 @@ function renderProfile(){
           hasPic ? h("button", {class:"linkbtn", type:"button", style:"color:#f3b4b9", onclick:() => safe(() => store.setProfile(me, null), "Photo removed")}, "Remove") : null),
         h("button", {class:"linkbtn", type:"button", onclick:() => go("who")}, "Not ", me, "? Switch person"))),
     santaCard(),
-    myListNodes(),
+    NOT_PARTICIPATING.includes(me) ? npNote(me, true) : myListNodes(),
     getting.length ? [
       h("h2", null, "🎁 Gifts I’m getting"),
       getting.map(g => h("div", {class:"getting"}, avatar(g.person, true),
@@ -595,6 +627,10 @@ function renderProfile(){
 function renderPerson(n){
   if (!PEOPLE.includes(n)) return go("home");
   if (n === me) return go("me");
+  if (NOT_PARTICIPATING.includes(n)) return setView(
+    h("a", {class:"back", href:"#home"}, "‹ All lists"),
+    h("div", {class:"profile"}, avatar(n, "xl"), h("h1", null, n)),
+    npNote(n, false));
   const helper = HELPER_LISTS.includes(n);
   const items = listFor(n).sort((a,b) => (!!a.claimedBy) - (!!b.claimedBy));
   setView(
@@ -753,7 +789,14 @@ renderHeader();
 const failTimer = setTimeout(() => { if (!ready) app.replaceChildren(h("div", {class:"empty"},
   h("b", null, "Can’t reach the gift list"), "Check your internet, then refresh the page.")); }, 10000);
 const onData = list => { clearTimeout(failTimer); gifts = list; ready = true; render(); };
-const onDraw = (d, p) => { draw = d; profiles = p || {}; drawLoaded = true; render(); };
+const onDraw = (d, p) => {
+  draw = d; profiles = p || {}; drawLoaded = true; render();
+  const fixed = fixedPairs(d);
+  if (fixed && !fixingDraw){
+    fixingDraw = true;
+    store.setDraw({...d, pairs:fixed, fixedAt:Date.now()}).catch(e => console.error(e)).finally(() => { fixingDraw = false; });
+  }
+};
 const onErr = e => { console.error(e); clearTimeout(failTimer); app.replaceChildren(h("div", {class:"empty"},
   h("b", null, "Can’t load the gift list"), "Refresh the page in a minute. If it keeps happening, tell Talaya!")); };
 
