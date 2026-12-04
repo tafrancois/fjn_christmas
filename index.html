@@ -200,6 +200,7 @@ const ORGANIZER = "Talaya";
 const SANTA_SKIP = ["Inayah","Isabella"];
 // Not participating at all this year: no wishlist, not in Secret Santa. They stay on the site with a note.
 const NOT_PARTICIPATING = ["Zarinah"];
+const PRONOUN = { Zarinah: "her" };
 // Little ones who can't shop yet: whoever they draw, this grown-up shops for. e.g. { Inayah: "Kalina" }
 const SHOPS_FOR = {};
 // Pairs who should never draw each other (either direction). e.g. [["Kalina","Inayah"]]
@@ -431,7 +432,7 @@ async function firebaseStore(){
       cb(d, p); }, e => { console.error(e); cb(null, {}); }); },
     setDraw(d){ return fs.setDoc(drawRef, d); },
     setProfile(n, photo){ return photo ? fs.setDoc(profRef(n), {photo, updatedAt:Date.now()}) : fs.deleteDoc(profRef(n)); },
-    add(g){ return fs.addDoc(col, {...g, claimedBy:null, createdAt:Date.now()}); },
+    add(g){ return fs.addDoc(col, {...g, claimedBy:g.claimedBy || null, createdAt:Date.now()}); },
     update(id, f){ return fs.updateDoc(ref(id), f); },
     remove(id){ return fs.deleteDoc(ref(id)); },
     claim(id, who){ return fs.runTransaction(db, async t => {
@@ -462,7 +463,7 @@ function previewStore(){
     startShared(f){ dcb = f; f(pd, {...pp}); },
     async setDraw(d){ pd = d; ls.set("fjn-preview-draw", JSON.stringify(d)); dcb(pd, {...pp}); },
     async setProfile(n, photo){ if (photo) pp[n] = photo; else delete pp[n]; ls.set("fjn-preview-profiles", JSON.stringify(pp)); dcb(pd, {...pp}); },
-    async add(g){ data.push({...g, id:Math.random().toString(36).slice(2), claimedBy:null, createdAt:Date.now()}); save(); },
+    async add(g){ data.push({...g, id:Math.random().toString(36).slice(2), claimedBy:g.claimedBy || null, createdAt:Date.now()}); save(); },
     async update(id, f){ Object.assign(data.find(x => x.id === id) || {}, f); save(); },
     async remove(id){ data = data.filter(x => x.id !== id); save(); },
     async claim(id, who){ const g = data.find(x => x.id === id); if (!g || g.claimedBy) return false; g.claimedBy = who; save(); return true; },
@@ -627,10 +628,18 @@ function renderProfile(){
 function renderPerson(n){
   if (!PEOPLE.includes(n)) return go("home");
   if (n === me) return go("me");
-  if (NOT_PARTICIPATING.includes(n)) return setView(
-    h("a", {class:"back", href:"#home"}, "‹ All lists"),
-    h("div", {class:"profile"}, avatar(n, "xl"), h("h1", null, n)),
-    npNote(n, false));
+  if (NOT_PARTICIPATING.includes(n)){
+    const listed = listFor(n);
+    return setView(
+      h("a", {class:"back", href:"#home"}, "‹ All lists"),
+      h("div", {class:"profile"}, avatar(n, "xl"), h("h1", null, n)),
+      npNote(n, false),
+      h("h2", null, `Still getting ${PRONOUN[n] || "them"} something?`),
+      h("p", {class:"sub"}, "You can list it here so no one else buys it."),
+      h("button", {class:"btn red wide", type:"button", onclick:() => openSheet(n)}, `+ List what I’m getting ${n}`),
+      h("div", {style:"height:18px"}),
+      listed.length ? h("div", {class:"tags"}, listed.map(g => tagCard(g, false))) : null);
+  }
   const helper = HELPER_LISTS.includes(n);
   const items = listFor(n).sort((a,b) => (!!a.claimedBy) - (!!b.claimedBy));
   setView(
@@ -648,7 +657,7 @@ function renderPerson(n){
 
 function tagCard(g, own){
   const taken = !own && g.claimedBy, yours = !own && g.claimedBy === me;
-  const canEdit = own || (g.addedBy === me && HELPER_LISTS.includes(g.person));
+  const canEdit = own || (g.addedBy === me && (HELPER_LISTS.includes(g.person) || NOT_PARTICIPATING.includes(g.person)));
   const row = h("div", {class:"row"});
   if (g.link) row.append(h("a", {class:"btn shop", href:g.link, target:"_blank", rel:"noopener"}, "See it on ", site(g.link), " ↗"));
   if (!own){
@@ -729,7 +738,7 @@ function openSheet(person, gift){
   async function pick(){ const p = await pickGiftPhoto(); if (p){ photo = p; drawPf(); } }
   drawPf();
   form.replaceChildren(
-    h("h2", null, gift ? "Edit gift" : person === me ? "Add a gift 🎁" : `Add a gift idea for ${person}`),
+    h("h2", null, gift ? "Edit gift" : person === me ? "Add a gift 🎁" : NOT_PARTICIPATING.includes(person) ? `What are you getting ${person}?` : `Add a gift idea for ${person}`),
     h("label", {for:"f-name"}, "What’s the gift?"), name,
     h("label", {for:"f-link"}, "Link ", h("span", null, "(optional)")), link,
     h("label", {for:"f-price"}, "Price ", h("span", null, "(optional)")), ptype,
@@ -751,6 +760,7 @@ function openSheet(person, gift){
     const data = {name:n, link:l, notes:notes.value.trim(), photo:photo || null, price:pr, priceType:pr == null ? null : priceType};
     closeSheet();
     if (gift) await safe(() => store.update(gift.id, data), "Saved ✓");
+    else if (NOT_PARTICIPATING.includes(person)) await safe(() => store.add({...data, person, addedBy:me, claimedBy:me}), "Listed! Everyone will see it’s taken 🎁");
     else await safe(() => store.add({...data, person, addedBy:me}), "Added to the list 🎄");
   };
   $("veil").classList.add("open");
