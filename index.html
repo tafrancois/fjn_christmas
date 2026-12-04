@@ -350,6 +350,7 @@ function drawNames(){
   return null;
 }
 async function doDraw(){
+  if (draw?.pairs) return; // names are drawn once and stay that way
   if (!pendingDraw){ pendingDraw = true; render(); setTimeout(() => { if (pendingDraw){ pendingDraw = false; render(); } }, 4000); return; }
   pendingDraw = false;
   const pairs = drawNames();
@@ -376,9 +377,7 @@ function santaCard(){
         helpingWith().map(([kid, pick]) => h("p", {class:"help"}, kid, " drew ", h("b", null, pick), " — you’re shopping for that one too! ",
           h("a", {href:"#list-"+pick}, "See list ›")))
       ];
-  return h("div", {class:"santa"}, title, body,
-    me === ORGANIZER ? h("button", {class:"linkbtn", type:"button", style:"display:block;margin-top:8px", onclick:doDraw},
-      pendingDraw ? "Tap again — everyone gets a NEW person" : "Redraw names") : null);
+  return h("div", {class:"santa"}, title, body);
 }
 
 function listFor(n){ return gifts.filter(g => g.person === n).sort((a,b) => (a.createdAt||0) - (b.createdAt||0)); }
