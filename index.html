@@ -29,7 +29,12 @@ body{
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .wrap{max-width:720px;margin:0 auto;padding:0 18px 80px;position:relative;z-index:1}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0 8px;flex-wrap:wrap}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 -18px;padding:12px 18px;background:var(--pine);box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.homebtn{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:10px 18px;border-radius:999px;background:var(--red);color:#fff;
+  font:800 17px/1 Nunito,sans-serif;text-decoration:none;box-shadow:0 3px 0 #7c141d;flex:none}
+.homebtn:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.me{padding-top:10px}
 .logo{font:italic 800 30px/1 Fraunces,Georgia,serif;color:var(--gold2);text-decoration:none;letter-spacing:-.5px}
 .logo span{color:var(--cream);font-style:normal;font-weight:700}
 .me{display:flex;align-items:center;gap:8px;font-weight:700}
@@ -86,10 +91,15 @@ h2{font:700 24px/1.15 Fraunces,Georgia,serif;margin:30px 0 12px;color:var(--gold
 .avimg{width:100%;height:100%;object-fit:cover;display:block}
 .btn.mini{min-height:44px;font-size:15px;padding:8px 14px}
 .photorow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:-4px 0 18px}
-.tagbody{display:flex;gap:14px;align-items:flex-start}
-.tagtext{flex:1}
-.thumb{flex:none;width:88px;height:88px;padding:0;border:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;box-shadow:0 0 0 3px #fff,0 3px 8px rgba(0,0,0,.25)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.gphoto{display:block;width:100%;height:clamp(220px,60vw,320px);padding:0;margin:0 0 12px;border:0;border-radius:14px;overflow:hidden;cursor:zoom-in;
+  background:#fff;box-shadow:0 0 0 3px #fff,0 3px 8px rgba(0,0,0,.2)}
+.gphoto img{width:100%;height:100%;object-fit:contain;display:block}
+.av{width:68px;height:68px;font-size:30px}
+.av.sm{width:42px;height:42px;font-size:18px}
+.avbtn{position:relative;display:inline-flex;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;flex:none}
+.avbtn:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.cam{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;display:grid;place-items:center;font-size:13px;line-height:1;
+  background:var(--gold);border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.45)}
 .bigphoto{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#fff}
 .pf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pf img{width:72px;height:72px;object-fit:cover;border-radius:10px}
@@ -137,8 +147,9 @@ textarea{min-height:80px;resize:vertical}
 <div class="wrap">
   <header>
     <a class="logo" href="#home">FJN <span>Christmas</span></a>
-    <div class="me" id="meBox"></div>
+    <a class="homebtn" href="#home" id="homeBtn">🏠 Home</a>
   </header>
+  <div class="me" id="meBox"></div>
   <div class="garland" aria-hidden="true"></div>
   <main id="app"><div class="loading">Unwrapping the lists… 🎄</div></main>
 </div>
@@ -240,6 +251,12 @@ function pickPhoto(max, q, square){
   });
 }
 const pickGiftPhoto = () => pickPhoto(640, 0.72, false);
+function myAvatar(sm){
+  return h("span", {class:"avbtn", role:"button", tabindex:"0", "aria-label":"Change my photo", title:"Change my photo",
+    onclick:e => { e.preventDefault(); e.stopPropagation(); changeMyPhoto(); },
+    onkeydown:e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); changeMyPhoto(); } }},
+    avatar(me, sm), h("span", {class:"cam", "aria-hidden":"true"}, "📷"));
+}
 async function changeMyPhoto(){
   const p = await pickPhoto(240, 0.8, true);
   if (p) await safe(() => store.setProfile(me, p), "Looking good! 📸");
@@ -332,7 +349,7 @@ function go(hash){ if (location.hash === "#"+hash) render(); else location.hash 
 function renderHeader(){
   const box = $("meBox");
   box.replaceChildren();
-  if (me) box.append(avatar(me, true), h("span", null, "Hi, ", me, "!"),
+  if (me) box.append(myAvatar(true), h("span", null, "Hi, ", me, "!"),
     h("button", {class:"linkbtn", type:"button", onclick:() => go("who")}, "Not you?"));
 }
 
@@ -414,7 +431,7 @@ function renderHome(){
       ? [h("button", {class:"linkbtn", type:"button", onclick:changeMyPhoto}, "📷 Change my photo"),
          h("button", {class:"linkbtn", type:"button", style:"color:#f3b4b9", onclick:() => safe(() => store.setProfile(me, null), "Photo removed")}, "Remove")]
       : h("button", {class:"btn gold mini", type:"button", onclick:changeMyPhoto}, "📷 Add my photo")) : null,
-    h("a", {class:"mine", href:"#list-"+me}, avatar(me),
+    h("a", {class:"mine", href:"#list-"+me}, myAvatar(false),
       h("div", null, h("b", null, "My wishlist"), mine.length ? `${mine.length} gift${mine.length>1?"s":""} on it` : "Nothing yet — tap to add!"),
       h("span", {class:"arrow", "aria-hidden":"true"}, "›")),
     santaCard(),
@@ -490,10 +507,10 @@ function tagCard(g, own){
       }}, del ? "Tap again to remove" : "Remove"));
   }
   return h("article", {class:"tag" + (taken ? " taken" : "") + (yours ? " yours" : "")},
-    h("div", {class:"tagbody"},
-      h("div", {class:"tagtext"}, h("h3", null, g.name), g.notes ? h("p", null, g.notes) : null),
-      hasPhoto ? h("button", {class:"thumb", type:"button", "aria-label":"See photo of " + g.name, onclick:() => openPhoto(g, canEdit)},
-        photoImg(g.photo, "", g.name)) : null),
+    hasPhoto ? h("button", {class:"gphoto", type:"button", "aria-label":"See photo of " + g.name, onclick:() => openPhoto(g, canEdit)},
+      photoImg(g.photo, "", g.name)) : null,
+    h("h3", null, g.name),
+    g.notes ? h("p", null, g.notes) : null,
     row.childNodes.length ? row : null);
 }
 
@@ -559,6 +576,7 @@ function openSheet(person, gift){
   setTimeout(() => name.focus(), 50);
 }
 function closeSheet(){ $("veil").classList.remove("open"); }
+$("homeBtn").addEventListener("click", () => { if (location.hash === "#home" || !location.hash) scrollTo({top:0, behavior:"smooth"}); });
 $("veil").addEventListener("click", e => { if (e.target.id === "veil") closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 
