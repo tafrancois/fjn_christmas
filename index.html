@@ -82,6 +82,17 @@ h2{font:700 24px/1.15 Fraunces,Georgia,serif;margin:30px 0 12px;color:var(--gold
 .hush{background:var(--pine2);border:2px dashed var(--gold);border-radius:16px;padding:14px 16px;margin:0 0 18px;font-weight:700}
 .empty{background:var(--pine2);border-radius:18px;padding:28px 20px;text-align:center;color:#cfe0d4}
 .empty b{display:block;font:700 22px/1.2 Fraunces,serif;color:var(--cream);margin-bottom:6px}
+.av{overflow:hidden}
+.avimg{width:100%;height:100%;object-fit:cover;display:block}
+.btn.mini{min-height:44px;font-size:15px;padding:8px 14px}
+.photorow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:-4px 0 18px}
+.tagbody{display:flex;gap:14px;align-items:flex-start}
+.tagtext{flex:1}
+.thumb{flex:none;width:88px;height:88px;padding:0;border:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;box-shadow:0 0 0 3px #fff,0 3px 8px rgba(0,0,0,.25)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bigphoto{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#fff}
+.pf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pf img{width:72px;height:72px;object-fit:cover;border-radius:10px}
 .santa{margin-top:22px;background:linear-gradient(160deg,#c42a36,#8f1822);border:3px dashed var(--gold);border-radius:20px;padding:18px 18px 16px;color:#fff;font-weight:700}
 .santa .st{display:block;font:700 24px/1.15 Fraunces,serif;color:var(--gold2);margin-bottom:6px}
 .santa .big{font:800 clamp(34px,9vw,46px)/1.05 Fraunces,serif;margin:4px 0 14px;color:#fff}
@@ -156,7 +167,7 @@ const COLORS = ["#b8232f","#2f7d57","#b8862a","#8e2a4f","#2b6c8a","#a2462a","#4f
 const $ = id => document.getElementById(id);
 const app = $("app");
 let gifts = [], ready = false, store = null, pendingDelete = null;
-let draw = null, drawLoaded = false, pendingDraw = false, revealed = false;
+let draw = null, drawLoaded = false, pendingDraw = false, revealed = false, profiles = {};
 
 const ls = {
   get(k){ try{ return localStorage.getItem(k) }catch{ return null } },
@@ -179,7 +190,53 @@ function h(tag, props, ...kids){
   return el;
 }
 const poss = n => n + "’s";
-const avatar = (n, sm) => h("span", {class:"av"+(sm?" sm":""), style:`background:${COLORS[PEOPLE.indexOf(n)%COLORS.length]}`}, n[0]);
+const okPhoto = s => typeof s === "string" && s.length < 900000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
+function photoImg(src, cls, alt){ const i = h("img", {class:cls, alt:alt || "", loading:"lazy"}); i.src = src; return i; }
+function avatar(n, sm){
+  const p = profiles[n];
+  return h("span", {class:"av"+(sm?" sm":""), style:`background:${COLORS[PEOPLE.indexOf(n)%COLORS.length]}`},
+    okPhoto(p) ? photoImg(p, "avimg", n) : n[0]);
+}
+
+/* ---------- photos: shrink on the phone, then save as small JPEGs ---------- */
+async function shrink(file, max, q, square){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    if (square){ const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m; }
+    const s = Math.min(1, max / Math.max(sw, sh));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(sw * s)); c.height = Math.max(1, Math.round(sh * s));
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    let out = c.toDataURL("image/jpeg", q);
+    if (out.length > 400000) out = c.toDataURL("image/jpeg", 0.5);
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+function pickPhoto(max, q, square){
+  return new Promise(resolve => {
+    const inp = h("input", {type:"file", accept:"image/*", style:"display:none"});
+    let done = false;
+    const finish = v => { if (done) return; done = true; inp.remove(); resolve(v); };
+    inp.addEventListener("change", async () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return finish(null);
+      try { finish(await shrink(f, max, q, square)); }
+      catch(e){ console.error(e); toast("Couldn’t open that photo — try a different one"); finish(null); }
+    });
+    inp.addEventListener("cancel", () => finish(null));
+    document.body.append(inp);
+    inp.click();
+  });
+}
+const pickGiftPhoto = () => pickPhoto(640, 0.72, false);
+async function changeMyPhoto(){
+  const p = await pickPhoto(240, 0.8, true);
+  if (p) await safe(() => store.setProfile(me, p), "Looking good! 📸");
+}
 
 function cleanLink(s){
   s = (s || "").trim();
@@ -211,11 +268,17 @@ async function firebaseStore(){
   const db = fs.getFirestore(initializeApp(firebaseConfig));
   const col = fs.collection(db, "gifts");
   const ref = id => fs.doc(db, "gifts", id);
+  // The "draw" collection holds the Secret Santa draw ("names") and profile photos ("profile-<Name>").
   const drawRef = fs.doc(db, "draw", "names");
+  const profRef = n => fs.doc(db, "draw", "profile-" + n);
   return {
     start(cb, onErr){ fs.onSnapshot(col, s => cb(s.docs.map(d => ({id:d.id, ...d.data()}))), onErr); },
-    startDraw(cb){ fs.onSnapshot(drawRef, s => cb(s.exists() ? s.data() : null), e => { console.error(e); cb(null); }); },
+    startShared(cb){ fs.onSnapshot(fs.collection(db, "draw"), s => {
+      let d = null; const p = {};
+      s.docs.forEach(x => { if (x.id === "names") d = x.data(); else if (x.id.startsWith("profile-")) p[x.id.slice(8)] = x.data().photo; });
+      cb(d, p); }, e => { console.error(e); cb(null, {}); }); },
     setDraw(d){ return fs.setDoc(drawRef, d); },
+    setProfile(n, photo){ return photo ? fs.setDoc(profRef(n), {photo, updatedAt:Date.now()}) : fs.deleteDoc(profRef(n)); },
     add(g){ return fs.addDoc(col, {...g, claimedBy:null, createdAt:Date.now()}); },
     update(id, f){ return fs.updateDoc(ref(id), f); },
     remove(id){ return fs.deleteDoc(ref(id)); },
@@ -240,11 +303,13 @@ function previewStore(){
   ];
   let cb = () => {};
   const save = () => { ls.set("fjn-preview", JSON.stringify(data)); cb(data.map(x => ({...x}))); };
-  let dcb = () => {};
+  let dcb = () => {}, pd = null, pp = {};
+  try { pd = JSON.parse(ls.get("fjn-preview-draw") || "null"); pp = JSON.parse(ls.get("fjn-preview-profiles") || "{}") || {}; } catch {}
   return {
     start(f){ cb = f; save(); },
-    startDraw(f){ dcb = f; let d = null; try { d = JSON.parse(ls.get("fjn-preview-draw") || "null"); } catch {} f(d); },
-    async setDraw(d){ ls.set("fjn-preview-draw", JSON.stringify(d)); dcb(d); },
+    startShared(f){ dcb = f; f(pd, {...pp}); },
+    async setDraw(d){ pd = d; ls.set("fjn-preview-draw", JSON.stringify(d)); dcb(pd, {...pp}); },
+    async setProfile(n, photo){ if (photo) pp[n] = photo; else delete pp[n]; ls.set("fjn-preview-profiles", JSON.stringify(pp)); dcb(pd, {...pp}); },
     async add(g){ data.push({...g, id:Math.random().toString(36).slice(2), claimedBy:null, createdAt:Date.now()}); save(); },
     async update(id, f){ Object.assign(data.find(x => x.id === id) || {}, f); save(); },
     async remove(id){ data = data.filter(x => x.id !== id); save(); },
@@ -325,6 +390,10 @@ function renderHome(){
   setView(
     h("h1", null, "Merry Christmas, ", me, "! ✨"),
     h("p", {class:"sub"}, "Add what you’re wishing for, then peek at everyone else’s list."),
+    drawLoaded ? h("div", {class:"photorow"}, okPhoto(profiles[me])
+      ? [h("button", {class:"linkbtn", type:"button", onclick:changeMyPhoto}, "📷 Change my photo"),
+         h("button", {class:"linkbtn", type:"button", style:"color:#f3b4b9", onclick:() => safe(() => store.setProfile(me, null), "Photo removed")}, "Remove")]
+      : h("button", {class:"btn gold mini", type:"button", onclick:changeMyPhoto}, "📷 Add my photo")) : null,
     h("a", {class:"mine", href:"#list-"+me}, avatar(me),
       h("div", null, h("b", null, "My wishlist"), mine.length ? `${mine.length} gift${mine.length>1?"s":""} on it` : "Nothing yet — tap to add!"),
       h("span", {class:"arrow", "aria-hidden":"true"}, "›")),
@@ -389,8 +458,10 @@ function tagCard(g, own){
       }}, "🎁 I’ll get this"));
     }
   }
+  const hasPhoto = okPhoto(g.photo);
   if (canEdit){
     const del = pendingDelete === g.id;
+    if (!hasPhoto) row.append(h("button", {class:"btn ghost mini", type:"button", onclick:() => addGiftPhoto(g)}, "📷 Add photo"));
     row.append(
       h("button", {class:"linkbtn", type:"button", style:"color:var(--pine3)", onclick:() => openSheet(g.person, g)}, "Edit"),
       h("button", {class:"linkbtn", type:"button", style:"color:var(--red)", onclick:async () => {
@@ -399,9 +470,31 @@ function tagCard(g, own){
       }}, del ? "Tap again to remove" : "Remove"));
   }
   return h("article", {class:"tag" + (taken ? " taken" : "") + (yours ? " yours" : "")},
-    h("h3", null, g.name),
-    g.notes ? h("p", null, g.notes) : null,
+    h("div", {class:"tagbody"},
+      h("div", {class:"tagtext"}, h("h3", null, g.name), g.notes ? h("p", null, g.notes) : null),
+      hasPhoto ? h("button", {class:"thumb", type:"button", "aria-label":"See photo of " + g.name, onclick:() => openPhoto(g, canEdit)},
+        photoImg(g.photo, "", g.name)) : null),
     row.childNodes.length ? row : null);
+}
+
+async function addGiftPhoto(g){
+  const p = await pickGiftPhoto();
+  if (p) await safe(() => store.update(g.id, {photo:p}), "Photo added 📸");
+}
+function openPhoto(g, canEdit){
+  const form = $("sheet");
+  form.onsubmit = e => e.preventDefault();
+  form.replaceChildren(
+    h("h2", null, g.name),
+    photoImg(g.photo, "bigphoto", g.name),
+    h("div", {class:"row"},
+      canEdit ? [
+        h("button", {class:"btn gold mini", type:"button", onclick:() => { closeSheet(); addGiftPhoto(g); }}, "📷 Change photo"),
+        h("button", {class:"linkbtn", type:"button", style:"color:var(--red)", onclick:async () => { closeSheet(); await safe(() => store.update(g.id, {photo:null}), "Photo removed"); }}, "Remove photo")
+      ] : null,
+      h("button", {class:"btn ghost mini", type:"button", style:"margin-left:auto", onclick:closeSheet}, "Close"))
+  );
+  $("veil").classList.add("open");
 }
 
 /* ---------- add / edit sheet ---------- */
@@ -412,11 +505,21 @@ function openSheet(person, gift){
   const link = h("input", {id:"f-link", inputmode:"url", autocomplete:"off", placeholder:"Paste a link from Amazon, Target…"});
   const notes = h("textarea", {id:"f-notes", maxlength:"400", placeholder:"Size, color, anything helpful"});
   if (gift){ name.value = gift.name; link.value = gift.link || ""; notes.value = gift.notes || ""; }
+  let photo = gift && okPhoto(gift.photo) ? gift.photo : "";
+  const pf = h("div", {class:"pf"});
+  const drawPf = () => pf.replaceChildren(...(photo
+    ? [photoImg(photo, "", "Gift photo"),
+       h("button", {class:"linkbtn", type:"button", style:"color:var(--pine3)", onclick:pick}, "Change"),
+       h("button", {class:"linkbtn", type:"button", style:"color:var(--red)", onclick:() => { photo = ""; drawPf(); }}, "Remove")]
+    : [h("button", {class:"btn ghost mini", type:"button", onclick:pick}, "📷 Add a photo")]));
+  async function pick(){ const p = await pickGiftPhoto(); if (p){ photo = p; drawPf(); } }
+  drawPf();
   form.replaceChildren(
     h("h2", null, gift ? "Edit gift" : person === me ? "Add a gift 🎁" : `Add a gift idea for ${person}`),
     h("label", {for:"f-name"}, "What’s the gift?"), name,
     h("label", {for:"f-link"}, "Link ", h("span", null, "(optional)")), link,
     h("label", {for:"f-notes"}, "Notes ", h("span", null, "(optional)")), notes,
+    h("label", null, "Photo ", h("span", null, "(optional)")), pf,
     err,
     h("div", {class:"row"},
       h("button", {class:"btn red", type:"submit", style:"flex:1"}, gift ? "Save" : "Add to list"),
@@ -427,7 +530,7 @@ function openSheet(person, gift){
     const n = name.value.trim(), l = cleanLink(link.value);
     if (!n){ err.textContent = "Please type what the gift is."; name.focus(); return; }
     if (link.value.trim() && !l){ err.textContent = "That link doesn’t look right. Try copying it again, or leave it blank."; link.focus(); return; }
-    const data = {name:n, link:l, notes:notes.value.trim()};
+    const data = {name:n, link:l, notes:notes.value.trim(), photo:photo || null};
     closeSheet();
     if (gift) await safe(() => store.update(gift.id, data), "Saved ✓");
     else await safe(() => store.add({...data, person, addedBy:me}), "Added to the list 🎄");
@@ -465,15 +568,15 @@ renderHeader();
 const failTimer = setTimeout(() => { if (!ready) app.replaceChildren(h("div", {class:"empty"},
   h("b", null, "Can’t reach the gift list"), "Check your internet, then refresh the page.")); }, 10000);
 const onData = list => { clearTimeout(failTimer); gifts = list; ready = true; render(); };
-const onDraw = d => { draw = d; drawLoaded = true; render(); };
+const onDraw = (d, p) => { draw = d; profiles = p || {}; drawLoaded = true; render(); };
 const onErr = e => { console.error(e); clearTimeout(failTimer); app.replaceChildren(h("div", {class:"empty"},
   h("b", null, "Can’t load the gift list"), "Refresh the page in a minute. If it keeps happening, tell Talaya!")); };
 
 if (firebaseConfig.apiKey){
-  firebaseStore().then(s => { store = s; s.start(onData, onErr); s.startDraw(onDraw); }).catch(onErr);
+  firebaseStore().then(s => { store = s; s.start(onData, onErr); s.startShared(onDraw); }).catch(onErr);
 } else {
   $("notice").append(h("div", {class:"notice"}, "Preview mode — changes only save on this device until Firebase is connected."));
-  store = previewStore(); store.start(onData); store.startDraw(onDraw);
+  store = previewStore(); store.start(onData); store.startShared(onDraw);
 }
 }
 </script>
