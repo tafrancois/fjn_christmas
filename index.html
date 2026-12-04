@@ -122,6 +122,11 @@ h2{font:700 24px/1.15 Fraunces,Georgia,serif;margin:30px 0 12px;color:var(--gold
 .cam{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;display:grid;place-items:center;font-size:13px;line-height:1;
   background:var(--gold);border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.45)}
 .bigphoto{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#fff}
+.price{display:inline-block;margin:0 0 8px;padding:4px 12px;border-radius:999px;background:var(--pine2);color:#fff;font-weight:800;font-size:16px;white-space:nowrap}
+.price.est{background:#e9dcbd;color:#5b4a22}
+.money{position:relative}
+.money span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--muted)}
+.money input{padding-left:30px}
 .pf{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pf img{width:72px;height:72px;object-fit:cover;border-radius:10px}
 .santa{margin-top:22px;background:linear-gradient(160deg,#c42a36,#8f1822);border:3px dashed var(--gold);border-radius:20px;padding:18px 18px 16px;color:#fff;font-weight:700}
@@ -377,6 +382,18 @@ function cleanLink(s){
   s = s.replace(/^http:\/\//i, "https://");
   try { const u = new URL(s); return u.protocol === "https:" && u.hostname.includes(".") ? u.href : ""; } catch { return ""; }
 }
+function cleanPrice(v){
+  const t = String(v || "").replace(/[$,\s]/g, "").replace(/^about|^~/i, "");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n > 0 && n < 1000000 ? Math.round(n * 100) / 100 : null;
+}
+function priceText(g){
+  const n = typeof g.price === "number" && g.price > 0 ? g.price : null;
+  if (n == null) return "";
+  const money = "$" + n.toLocaleString("en-US", {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2});
+  return g.priceType === "about" ? "About " + money : money;
+}
 const site = url => { try { return new URL(url).hostname.replace(/^www\./,""); } catch { return "store"; } };
 
 let toastTimer;
@@ -569,7 +586,7 @@ function renderProfile(){
     getting.length ? [
       h("h2", null, "🎁 Gifts I’m getting"),
       getting.map(g => h("div", {class:"getting"}, avatar(g.person, true),
-        h("div", null, h("b", null, g.name), h("div", {class:"small", style:"color:#b9d1c1"}, "for ", g.person)),
+        h("div", null, h("b", null, g.name), h("div", {class:"small", style:"color:#b9d1c1"}, "for ", g.person, priceText(g) ? " · " + priceText(g) : "")),
         g.link ? h("a", {href:g.link, target:"_blank", rel:"noopener"}, "Shop ↗") : null))
     ] : null
   );
@@ -628,6 +645,7 @@ function tagCard(g, own){
     hasPhoto ? h("button", {class:"gphoto", type:"button", "aria-label":"See photo of " + g.name, onclick:() => openPhoto(g, canEdit)},
       photoImg(g.photo, "", g.name)) : null,
     h("h3", null, g.name),
+    priceText(g) ? h("div", {class:"price" + (g.priceType === "about" ? " est" : "")}, priceText(g)) : null,
     g.notes ? h("p", null, g.notes) : null,
     row.childNodes.length ? row : null);
 }
@@ -659,7 +677,12 @@ function openSheet(person, gift){
   const name = h("input", {id:"f-name", maxlength:"140", autocomplete:"off", placeholder:"e.g. Fuzzy slippers"});
   const link = h("input", {id:"f-link", inputmode:"url", autocomplete:"off", placeholder:"Paste a link from Amazon, Target…"});
   const notes = h("textarea", {id:"f-notes", maxlength:"400", placeholder:"Size, color, anything helpful"});
-  if (gift){ name.value = gift.name; link.value = gift.link || ""; notes.value = gift.notes || ""; }
+  const price = h("input", {id:"f-price", inputmode:"decimal", autocomplete:"off", maxlength:"12", placeholder:"e.g. 25"});
+  let priceType = gift?.priceType === "about" ? "about" : "exact";
+  const ptype = h("div", {class:"seg", role:"group", "aria-label":"Price type"},
+    [["Exact price","exact"], ["Price estimate","about"]].map(([label, v]) => h("button", {type:"button", class:v === priceType ? "on" : "",
+      onclick:e => { priceType = v; for (const b of ptype.children) b.classList.toggle("on", b === e.currentTarget); }}, label)));
+  if (gift){ name.value = gift.name; link.value = gift.link || ""; notes.value = gift.notes || ""; price.value = gift.price != null ? String(gift.price) : ""; }
   let photo = gift && okPhoto(gift.photo) ? gift.photo : "";
   const pf = h("div", {class:"pf"});
   const drawPf = () => pf.replaceChildren(...(photo
@@ -673,6 +696,8 @@ function openSheet(person, gift){
     h("h2", null, gift ? "Edit gift" : person === me ? "Add a gift 🎁" : `Add a gift idea for ${person}`),
     h("label", {for:"f-name"}, "What’s the gift?"), name,
     h("label", {for:"f-link"}, "Link ", h("span", null, "(optional)")), link,
+    h("label", {for:"f-price"}, "Price ", h("span", null, "(optional)")), ptype,
+    h("div", {class:"money"}, h("span", {"aria-hidden":"true"}, "$"), price),
     h("label", {for:"f-notes"}, "Notes ", h("span", null, "(optional)")), notes,
     h("label", null, "Photo ", h("span", null, "(optional)")), pf,
     err,
@@ -685,7 +710,9 @@ function openSheet(person, gift){
     const n = name.value.trim(), l = cleanLink(link.value);
     if (!n){ err.textContent = "Please type what the gift is."; name.focus(); return; }
     if (link.value.trim() && !l){ err.textContent = "That link doesn’t look right. Try copying it again, or leave it blank."; link.focus(); return; }
-    const data = {name:n, link:l, notes:notes.value.trim(), photo:photo || null};
+    const pr = cleanPrice(price.value);
+    if (price.value.trim() && pr == null){ err.textContent = "Type the price as a number, like 25 or 24.99."; price.focus(); return; }
+    const data = {name:n, link:l, notes:notes.value.trim(), photo:photo || null, price:pr, priceType:pr == null ? null : priceType};
     closeSheet();
     if (gift) await safe(() => store.update(gift.id, data), "Saved ✓");
     else await safe(() => store.add({...data, person, addedBy:me}), "Added to the list 🎄");
