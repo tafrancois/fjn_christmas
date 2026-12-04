@@ -192,6 +192,11 @@ textarea{min-height:80px;resize:vertical}
 {
 /* ======== EDIT THESE ======== */
 const PEOPLE = ["Talaya","Kalina","Inayah","Zarinah","Pierre","Jessie","CJ","Isabella"];
+// Private circle: this person is hidden from everyone except the people listed, and only sees their lists.
+// They log in with their own link: the site address + #their-name-in-lowercase (e.g. .../fjn_christmas/#aaliyah)
+const PRIVATE = { Aaliyah: ["Talaya","Kalina"] };
+const EVERYONE = [...PEOPLE, ...Object.keys(PRIVATE)];
+const canSee = (viewer, n) => n !== viewer && (PRIVATE[viewer] ? PRIVATE[viewer].includes(n) : PEOPLE.includes(n) || (PRIVATE[n] || []).includes(viewer));
 // Anyone in the family can add gift ideas to these lists (handy for little ones).
 const HELPER_LISTS = ["Inayah","Isabella"];
 // Secret Santa: only the organizer sees the "Draw names" button.
@@ -226,7 +231,7 @@ const ls = {
   get(k){ try{ return localStorage.getItem(k) }catch{ return null } },
   set(k,v){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v) }catch{} }
 };
-let me = PEOPLE.includes(ls.get("fjn-me")) ? ls.get("fjn-me") : null;
+let me = EVERYONE.includes(ls.get("fjn-me")) ? ls.get("fjn-me") : null;
 
 function h(tag, props, ...kids){
   const el = document.createElement(tag);
@@ -247,7 +252,7 @@ const okPhoto = s => typeof s === "string" && s.length < 900000 && /^data:image\
 function photoImg(src, cls, alt){ const i = h("img", {class:cls, alt:alt || "", loading:"lazy"}); i.src = src; return i; }
 function avatar(n, sm){
   const p = profiles[n];
-  return h("span", {class:"av"+(sm === true ? " sm" : sm ? " " + sm : ""), style:`background:${COLORS[PEOPLE.indexOf(n)%COLORS.length]}`},
+  return h("span", {class:"av"+(sm === true ? " sm" : sm ? " " + sm : ""), style:`background:${COLORS[Math.max(0, EVERYONE.indexOf(n))%COLORS.length]}`},
     okPhoto(p) ? photoImg(p, "avimg", n) : n[0]);
 }
 
@@ -549,7 +554,7 @@ function fixedPairs(d){
 let fixingDraw = false;
 
 function santaCard(){
-  if (!drawLoaded || NOT_PARTICIPATING.includes(me) || (SANTA_SKIP.includes(me) && me !== ORGANIZER)) return null;
+  if (!drawLoaded || PRIVATE[me] || NOT_PARTICIPATING.includes(me) || (SANTA_SKIP.includes(me) && me !== ORGANIZER)) return null;
   const title = h("b", {class:"st"}, "🎅 Secret Santa");
   if (!draw?.pairs){
     if (me !== ORGANIZER) return h("div", {class:"santa"}, title, "Names haven’t been drawn yet. Check back soon!");
@@ -573,7 +578,7 @@ function santaCard(){
 function listFor(n){ return gifts.filter(g => g.person === n).sort((a,b) => (a.createdAt||0) - (b.createdAt||0)); }
 
 function renderHome(){
-  const others = PEOPLE.filter(n => n !== me);
+  const others = EVERYONE.filter(n => canSee(me, n));
   setView(
     h("h1", null, "Merry Christmas, ", me, "! ✨"),
     h("p", {class:"sub"}, "Tap anyone to see their wishlist."),
@@ -626,7 +631,7 @@ function renderProfile(){
 }
 
 function renderPerson(n){
-  if (!PEOPLE.includes(n)) return go("home");
+  if (n !== me && !canSee(me, n)) return go("home");
   if (n === me) return go("me");
   if (NOT_PARTICIPATING.includes(n)){
     const listed = listFor(n);
@@ -777,6 +782,8 @@ function render(){
   renderHeader();
   if (!ready) return;
   const v = location.hash.slice(1);
+  const priv = Object.keys(PRIVATE).find(n => n.toLowerCase() === v.toLowerCase());
+  if (priv){ me = priv; ls.set("fjn-me", priv); hideSanta(); return go("me"); }
   if (!me || v === "who") renderWho();
   else if (v === "me") renderProfile();
   else if (v.startsWith("list-")) renderPerson(decodeURIComponent(v.slice(5)));
